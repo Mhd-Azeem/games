@@ -12,3 +12,9 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 All game-specific geometry, vehicle designs, map layout, UI, SVG icon, and generated audio in this folder are original and covered by the accompanying LICENSE. No Rockstar/GTA assets are included. The separate legacy Android game elsewhere in this repository has its own dependencies and is not covered by this asset statement.
+
+## Sri Lanka prototype additions
+
+The prototype adds original procedural terrain, scenery and a courier truck under the
+project's MIT license. It bundles no new third-party art, music, fonts or geodata.
+See [the asset manifest](docs/ASSET_MANIFEST.csv).

@@ -60,15 +60,38 @@ static func car(parent: Node3D, color: Color, variant: int = 0) -> Dictionary:
     if variant != 1:
         box(root,Vector3(0,1.12,1.7),Vector3(2.06,0.08,0.36),Color("182737"))
         for x in [-0.6,0.6]: box(root,Vector3(x,0.99,1.7),Vector3(0.065,0.26,0.13),Color("182737"))
+    return {"root": root, "wheels": make_wheels(root, [-1.34, 1.34])}
+
+static func truck(parent: Node3D, color: Color) -> Dictionary:
+    var root := Node3D.new()
+    parent.add_child(root)
+    box(root, Vector3(0, 0.65, 0), Vector3(2.1, 0.35, 6.5), Color("252e35"))
+    box(root, Vector3(0, 1.58, -2.05), Vector3(2.14, 1.88, 2.3), color)
+    box(root, Vector3(0, 2.02, -3.211), Vector3(1.8, 0.53, 0.035), Color("264855"))
+    box(root, Vector3(0, 1.78, 1.02), Vector3(2.18, 1.94, 4.24), Color("bbb8a9"))
+    for x in [-0.75, 0.75]:
+        box(root, Vector3(x, 0.94, -3.22), Vector3(0.44, 0.22, 0.05), Color("fff0cf"))
+        box(root, Vector3(x, 0.72, 3.28), Vector3(0.34, 0.15, 0.05), Color("ec3b29"))
+    for z in [0.0, 1.5, 3.1]:
+        for x in [-1.10, 1.10]:
+            box(root, Vector3(x, 1.78, z), Vector3(0.05, 1.9, 0.08), Color("81847e"))
+    return {"root": root, "wheels": make_wheels(root, [-2.1, 1.95, 2.85])}
+
+static func make_wheels(root: Node3D, axles: Array) -> Array:
     var wheels: Array = []
-    for z in [-1.34,1.34]:
-        for x in [-0.99,0.99]:
-            var pivot := Node3D.new(); root.add_child(pivot); pivot.position = Vector3(x,0.43,z)
-            var tire := cylinder(pivot,Vector3.ZERO,0.43,0.25,Color("141a21")); tire.rotation.z = PI/2
-            var rim := cylinder(pivot,Vector3(signf(x)*0.14,0,0),0.28,0.016,Color("c3ccd0")); rim.rotation.z = PI/2
-            var hub := cylinder(pivot,Vector3(signf(x)*0.15,0,0),0.11,0.02,Color("233340")); hub.rotation.z = PI/2
+    for z in axles:
+        for x in [-0.99, 0.99]:
+            var pivot := Node3D.new()
+            root.add_child(pivot)
+            pivot.position = Vector3(x, 0.43, z)
+            var tire := cylinder(pivot, Vector3.ZERO, 0.43, 0.25, Color("141a21"))
+            tire.rotation.z = PI / 2
+            var rim := cylinder(pivot, Vector3(signf(x)*0.14, 0, 0), 0.28, 0.016, Color("c3ccd0"))
+            rim.rotation.z = PI / 2
+            var hub := cylinder(pivot, Vector3(signf(x)*0.15, 0, 0), 0.11, 0.02, Color("233340"))
+            hub.rotation.z = PI / 2
             wheels.append(pivot)
-    return {"root":root,"wheels":wheels}
+    return wheels
 
 static func palm(parent: Node3D, pos: Vector3, height: float) -> void:
     cylinder(parent,pos+Vector3(0,height/2,0),0.24,height,Color("907658"),0.16)

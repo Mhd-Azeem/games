@@ -1,4 +1,5 @@
 extends Node3D
+const SriLankaRoute = preload("res://scripts/sri_lanka_route.gd")
 const Catalog = preload("res://scripts/catalog.gd")
 const Career = preload("res://scripts/career.gd")
 const City = preload("res://scripts/city.gd")
@@ -8,6 +9,9 @@ const HUD = preload("res://scripts/hud.gd")
 const EngineAudio = preload("res://scripts/engine_audio.gd")
 var career = Career.new()
 var city: Node3D
+var sri_lanka: Node3D
+var meridian_position: Vector3
+var meridian_forward: Vector3
 var player: CharacterBody3D
 var traffic: Array = []
 var traffic_ai: Array = []
@@ -35,7 +39,7 @@ func _ready() -> void:
     if not test_mode: career.load_game()
     make_environment()
     city=City.new(); add_child(city)
-    player=Vehicle.new(); player.is_player=true; add_child(player)
+    player=Vehicle.new(); player.is_player=true; player.driver_pedals=true; add_child(player)
     player.configure(career.selected,career.level(career.selected)); player.respawn(Vector3(-160,0,25),Vector3.FORWARD)
     camera=Camera3D.new(); add_child(camera); camera.current=true; camera.fov=68; camera.far=700
     camera.position=player.position+Vector3(0,5,10); camera.look_at(player.position+Vector3(0,1,0))
@@ -88,12 +92,12 @@ func _unhandled_input(event: InputEvent) -> void:
         on_action("pause",-1)
     elif event.is_action_pressed("camera"): camera_mode=(camera_mode+1)%3
     elif event.is_action_pressed("reset"): recover_player()
-    elif event.is_action_pressed("career"):
+    elif event.is_action_pressed("career") and not is_instance_valid(sri_lanka):
         get_tree().paused=true; hud.show_career(career)
 
 func _notification(what: int) -> void:
     if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_instance_valid(hud) and not test_mode:
-        get_tree().paused=true; hud.show_home(career,active_event>=0)
+        get_tree().paused=true; hud.show_home(career,active_event>=0,is_instance_valid(sri_lanka))
         for action in ["accelerate","brake","left","right","boost","handbrake"]: Input.action_release(action)
 
 func on_action(action: String, index: int) -> void:
@@ -103,7 +107,11 @@ func on_action(action: String, index: int) -> void:
         "free":
             clear_race(); hud.hide_menu(); get_tree().paused=false
         "pause","home":
-            get_tree().paused=true; hud.show_home(career,active_event>=0)
+            get_tree().paused=true; hud.show_home(career,active_event>=0,is_instance_valid(sri_lanka))
+        "sri_lanka":
+            enter_sri_lanka()
+        "meridian":
+            leave_sri_lanka()
         "career":
             get_tree().paused=true; hud.show_career(career)
         "garage":
@@ -117,14 +125,61 @@ func on_action(action: String, index: int) -> void:
             if career.upgrade(): player.configure(career.selected,career.level(career.selected))
             hud.show_garage(career)
         "sound":
-            career.sound=not career.sound; career.save_game(); apply_settings(); hud.show_home(career,active_event>=0)
+            career.sound=not career.sound; career.save_game(); apply_settings(); hud.show_home(career,active_event>=0,is_instance_valid(sri_lanka))
         "quality":
-            career.low_quality=not career.low_quality; career.save_game(); apply_settings(); hud.show_home(career,active_event>=0)
+            career.low_quality=not career.low_quality; career.save_game(); apply_settings(); hud.show_home(career,active_event>=0,is_instance_valid(sri_lanka))
         "touch":
-            hud.mobile=not hud.mobile; hud.show_home(career,active_event>=0)
+            hud.mobile=not hud.mobile; hud.show_home(career,active_event>=0,is_instance_valid(sri_lanka))
         "camera": camera_mode=(camera_mode+1)%3
         "reset": recover_player()
         "quit": get_tree().quit()
+
+func enter_sri_lanka() -> void:
+    if is_instance_valid(sri_lanka) or active_event >= 0:
+        return
+    meridian_position = player.position
+    meridian_forward = -player.global_transform.basis.z
+    sri_lanka = SriLankaRoute.new()
+    add_child(sri_lanka)
+    player.configure_truck(Color("b94c46"))
+    player.road_query = sri_lanka.on_road
+    player.respawn(SriLankaRoute.STOPS[0][1], Vector3.FORWARD)
+    camera.position = player.position + Vector3(0, 4, 10)
+    for car in traffic:
+        car.set_physics_process(false)
+    hud.map.corridor = sri_lanka.corridor
+    hud.hide_menu()
+    get_tree().paused = false
+    update_delivery()
+
+func leave_sri_lanka() -> void:
+    if not is_instance_valid(sri_lanka):
+        return
+    player.road_query = Callable()
+    player.configure(career.selected, career.level(career.selected))
+    player.respawn(meridian_position - Vector3.UP * 0.25, meridian_forward)
+    camera.position = player.position - meridian_forward * 10 + Vector3.UP * 4
+    sri_lanka.queue_free()
+    sri_lanka = null
+    for car in traffic:
+        car.set_physics_process(true)
+    hud.map.corridor = []
+    marker.hide()
+    hud.show_home(career)
+    get_tree().paused = true
+
+func update_delivery() -> void:
+    if sri_lanka.check_delivery(player.position):
+        career.credits += SriLankaRoute.DELIVERY_REWARD
+        if not test_mode:
+            career.save_game()
+    if sri_lanka.delivery_finished:
+        marker.hide()
+    else:
+        marker.show()
+        marker.position = SriLankaRoute.STOPS[sri_lanka.stop_index][1]
+        marker.rotation = Vector3.ZERO
+    hud.map.delivery_target = marker.position if marker.visible else Vector3.INF
 
 func apply_settings() -> void:
     sunlight.shadow_enabled=not career.low_quality
@@ -195,7 +250,10 @@ func finish_race(timed_out: bool) -> void:
 
 func recover_player() -> void:
     if recovering>0: return
-    if active_event>=0:
+    if is_instance_valid(sri_lanka):
+        var pose: Array = sri_lanka.recovery_pose(player.position)
+        player.respawn(pose[0], pose[1])
+    elif active_event>=0:
         var previous: Vector3=route[(next_gate-1+route.size())%route.size()]
         player.respawn(previous,(route[next_gate]-previous).normalized()); race_time+=3
     else:
@@ -210,9 +268,14 @@ func recover_player() -> void:
 func _physics_process(delta: float) -> void:
     if not is_instance_valid(hud): return
     recovering=maxf(0,recovering-delta)
-    player.throttle=Input.get_action_strength("accelerate")-Input.get_action_strength("brake")
+    player.accelerate_input=Input.get_action_strength("accelerate")
+    player.brake_input=Input.get_action_strength("brake")
     player.steering=Input.get_axis("left","right"); player.handbrake=Input.is_action_pressed("handbrake"); player.boost=Input.is_action_pressed("boost")
-    for driver in traffic_ai: driver.step(delta)
+    if is_instance_valid(sri_lanka):
+        update_delivery()
+    else:
+        for driver in traffic_ai:
+            driver.step(delta)
     if active_event>=0:
         if countdown_time>0:
             countdown_time=maxf(0,countdown_time-delta); hud.countdown.text=str(ceili(countdown_time))
@@ -231,7 +294,14 @@ func update_hud() -> void:
     hud.speed_label.text="%03d" % int(absf(player.speed)*3.6)
     hud.nitro.value=player.nitro*100
     hud.stats.text="%s\n$%s  /  %s STARS" % [City.district(player.position),career.credits,career.stars()]
-    if active_event>=0:
+    if is_instance_valid(sri_lanka):
+        hud.stats.text = "%s\nLKR %s" % [sri_lanka.closest_stop(player.position), career.credits]
+        if sri_lanka.delivery_finished:
+            hud.race_label.text = "DELIVERY COMPLETE  /  +LKR %s" % SriLankaRoute.DELIVERY_REWARD
+        else:
+            hud.race_label.text = "COURIER RUN  /  Next stop: %s" % SriLankaRoute.STOPS[sri_lanka.stop_index][0]
+        hud.hint.text = "Colombo to Kandy  •  Follow the marked stops in order"
+    elif active_event>=0:
         var lap: int=mini(Catalog.EVENTS[active_event].laps,passed/route.size()+1)
         hud.race_label.text="POSITION %s / 4    LAP %s / %s\n%02d:%05.2f  •  CHECKPOINT %s / %s" % [place(),lap,Catalog.EVENTS[active_event].laps,int(race_time/60),fmod(race_time,60),passed+1,route.size()*Catalog.EVENTS[active_event].laps]
         hud.hint.text="FOLLOW THE GOLD RINGS  /  R: recover (+3 seconds)"
@@ -246,7 +316,10 @@ func _process(delta: float) -> void:
     var look: Vector3=player.position+Vector3.UP*1.3+forward*6
     var target: Vector3=player.position-forward*(9+absf(player.speed)*0.045)+Vector3.UP*4
     if camera_mode==1:
-        target=player.position+Vector3.UP*1.62+forward*0.55; look=target+forward*40
+        target=player.position+Vector3.UP*1.62+forward*0.55
+        if is_instance_valid(sri_lanka):
+            target = player.position + Vector3.UP * 2.3 + forward * 3.25
+        look=target+forward*40
     elif camera_mode==2:
         target=player.position-forward*4+Vector3.UP*20; look=player.position+forward*7
     if camera_mode==0:
