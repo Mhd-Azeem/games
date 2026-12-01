@@ -15,8 +15,11 @@ python neon-coast/tools/verify.py --godot /path/to/godot-4.4.1
 It imports the project and runs 60 Hz headless tests. Prototype additions cover
 brake-to-reverse, courier entry and truck floor contact, road grip and ground
 under 99 sampled points, start-of-route truck acceleration, delivery ordering,
-single reward, and returning to Meridian. Delivery gate tests place the truck
-at each stop directly. The test does not substitute for a full rendered drive.
+single reward, and returning to Meridian. The main suite places the truck at
+each delivery gate to isolate the reward logic. A separate end-to-end simulation
+drives the truck through all 14 outbound and inbound targets using the same
+accelerator, brake and steering actions as normal play. It completed the
+delivery, returned to Colombo and detected zero below-ground frames.
 Godot reported an ObjectDB exit warning on the baseline and prototype.
 
 Export from the repository root after installing the matching templates and

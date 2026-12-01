@@ -8,7 +8,7 @@ The baseline is `ebb4cd5d4d59bbabb6c5a3e7d8cf900828552626` on `claude/3d-car-gam
 | --- | --- | --- |
 | SL01 | In progress | Colombo is a small original roadside cluster |
 | SL02 | In progress | Kandy is a small original roadside cluster with a decorative lake |
-| SL03 | In progress | About 1.42 km of original corridor with all six intermediate settlements named |
+| SL03 | In progress | About 1.42 km of original corridor; headless truck simulation reached all 14 targets on the outbound and return legs |
 | SL04 | In progress | Original Lotus Tower and lake approximations; other landmarks pending |
 | BL01 | Not started | — |
 | BL02 | Not started | — |
