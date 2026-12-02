@@ -9,6 +9,7 @@ var menu_box: VBoxContainer
 var dashboard: Control
 var stats: Label
 var speed_label: Label
+var vehicle_button: Button
 var race_label: Label
 var hint: Label
 var countdown: Label
@@ -39,6 +40,14 @@ func _ready() -> void:
     map=Minimap.new(); dashboard.add_child(map); map.position=Vector2(26,140); map.custom_minimum_size=Vector2(210,210); map.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var controls := HBoxContainer.new(); dashboard.add_child(controls); controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); controls.offset_left=-330; controls.offset_top=22; controls.offset_right=-20; controls.offset_bottom=68
     button(controls,"CAM","camera"); button(controls,"RESET","reset"); button(controls,"MENU","pause")
+    vehicle_button = button(dashboard, "EXIT TRUCK", "interact")
+    vehicle_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+    vehicle_button.offset_left = -210
+    vehicle_button.offset_right = -24
+    vehicle_button.offset_top = 76
+    vehicle_button.offset_bottom = 120
+    vehicle_button.focus_mode = Control.FOCUS_NONE
+    vehicle_button.hide()
     var lower := VBoxContainer.new(); dashboard.add_child(lower); lower.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); lower.offset_left=-260; lower.offset_top=-176 if not mobile else -370; lower.offset_right=-34; lower.offset_bottom=-36 if not mobile else -230; lower.custom_minimum_size=Vector2(226,140)
     speed_label=label(lower,"000",58)
     label(lower,"KM/H     //     NITRO",14).modulate=Color("82aaa9")
@@ -71,11 +80,19 @@ func begin_menu(title: String, subtitle: String) -> void:
     label(menu_box,subtitle,17).modulate=Color("99b4bd")
     menu_box.add_child(HSeparator.new())
 
-func show_home(career, in_race: bool = false) -> void:
+func show_home(career, in_race: bool = false, in_sri_lanka: bool = false) -> void:
     menu_page="home"
+    if in_sri_lanka:
+        begin_menu("SRI LANKA EDITION", "Colombo to Kandy courier route")
+        button(menu_box, "RESUME COURIER RUN", "resume")
+        button(menu_box, "RETURN TO MERIDIAN", "meridian")
+        focus_first()
+        return
     begin_menu("OWN THE STREETS.","An open city. Five events. One coast champion.")
     label(menu_box,"$%s     /     %s STARS     /     %s" % [career.credits,career.stars(),Catalog.VEHICLES[career.selected].name],18)
     button(menu_box,"RESUME RACE" if in_race else "FREE ROAM  /  Explore Meridian","resume")
+    if not in_race:
+        button(menu_box, "SRI LANKA  /  Colombo to Kandy", "sri_lanka")
     button(menu_box,"CAREER  /  Choose an event","career")
     button(menu_box,"GARAGE  /  Cars & upgrades","garage")
     var row := HBoxContainer.new(); menu_box.add_child(row)
