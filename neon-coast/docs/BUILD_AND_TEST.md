@@ -35,3 +35,8 @@ godot --headless --path neon-coast --export-debug Android build/NeonCoast.apk
 The Windows executable is unsigned. Debug APK updates require matching signing
 keys. No Windows or Android device execution, graphical inspection, thermal
 testing or frame-rate measurements were performed.
+
+The 1.2.0 suite also checks stationary exit, floor contact, model and clip
+selection, walking/sprinting, jump, crouch, distant-entry rejection and
+restoration of truck controls. These tests exercise input actions headlessly.
+Dedicated cab entry, cab exit and jump clips are still pending.

@@ -1,6 +1,6 @@
 # Sri Lanka Edition implementation status
 
-Stage **prototype**. This branch implements an optional eight-stop courier slice and fixes two driving issues in the shared game. The existing Meridian career and saves remain accessible. The original authored map scope is documented in [MAP_PIPELINE.md](MAP_PIPELINE.md).
+Stage **prototype**. This branch implements an optional eight-stop courier slice, a playable on-foot courier and two driving fixes in the shared game. The existing Meridian career and saves remain accessible. The original authored map scope is documented in [MAP_PIPELINE.md](MAP_PIPELINE.md).
 
 The baseline is `ebb4cd5d4d59bbabb6c5a3e7d8cf900828552626` on `claude/3d-car-game-android-mroklb`. Tests ran headlessly under Godot 4.4.1. “Verified” below is limited to the stated behavior and test scope. It does not establish rendered or physical-device behavior.
 
@@ -65,31 +65,31 @@ The baseline is `ebb4cd5d4d59bbabb6c5a3e7d8cf900828552626` on `claude/3d-car-gam
 | VP18 | Not started | — |
 | VP19 | Not started | — |
 | VP20 | In progress | Existing career performance upgrades; no visual customization |
-| P01 | Not started | — |
-| P02 | Not started | — |
+| P01 | In progress | One CC0 low-poly humanoid rig with articulated limbs |
+| P02 | In progress | One low-poly model with a face; detailed realistic faces are pending |
 | P03 | Not started | — |
-| P04 | Not started | — |
+| P04 | In progress | One fixed hairstyle on the courier mesh |
 | P05 | Not started | — |
 | P06 | Not started | — |
 | P07 | Not started | — |
 | P08 | Not started | — |
 | P09 | Not started | — |
-| P10 | Not started | — |
-| M01 | Not started | — |
-| M02 | Not started | — |
-| M03 | Not started | — |
-| M04 | Not started | — |
-| M05 | Not started | — |
+| P10 | In progress | Courier rig includes finger joints; additional hand behavior is pending |
+| M01 | Verified | Keyboard walking moves the courier and activates the imported walking clip in headless tests |
+| M02 | Implemented | Full move input selects the jogging pace and imported running clip |
+| M03 | Verified | Sprint pace and animation selection checked headlessly |
+| M04 | In progress | Headless jump and landing tested; uses an adapted running clip in the air |
+| M05 | Verified | Crouch switches collider, blends an original leg pose and requires headroom before standing |
 | M06 | Not started | — |
 | M07 | Not started | — |
 | M08 | Not started | — |
 | M09 | Not started | — |
-| M10 | Not started | — |
-| M11 | Not started | — |
+| M10 | In progress | Cab-door proximity switches back to driving; dedicated entry animation is pending |
+| M11 | In progress | Stationary truck exit validates ground and body clearance; dedicated exit animation is pending |
 | M12 | Not started | — |
-| M13 | Not started | — |
+| M13 | Implemented | Courier rotates gradually toward movement direction |
 | M14 | Not started | — |
-| M15 | Not started | — |
+| M15 | Implemented | Core locomotion crossfades and independent crouch pose blend |
 | R01 | Not started | — |
 | R02 | Not started | — |
 | R03 | Not started | — |
@@ -161,7 +161,7 @@ The baseline is `ebb4cd5d4d59bbabb6c5a3e7d8cf900828552626` on `claude/3d-car-gam
 | AU15 | Not started | — |
 | AU16 | Not started | — |
 | G01 | Verified | main.gd — original Meridian and optional corridor free roam |
-| G02 | Not started | — |
+| G02 | Verified | Third-person on-foot movement, jump, crouch, exit and re-entry tested on the route |
 | G03 | Not started | — |
 | G04 | Not started | — |
 | G05 | Not started | — |
@@ -208,4 +208,4 @@ The baseline is `ebb4cd5d4d59bbabb6c5a3e7d8cf900828552626` on `claude/3d-car-gam
 
 ## Unfinished release work
 
-The route prototype ships in English. Sinhala and Tamil UI, dialogue and typography remain pending. All 45 human features, the Colombo and Kandy urban networks, production geodata/terrain and streaming, local traffic and transport, interiors, extended environmental simulation, complete missions and performance measurements remain pending.
+The route prototype ships in English. Sinhala and Tamil UI, dialogue and typography remain pending. The remaining human features include NPC schedules and interactions, swimming, stairs, facial animation and the planned appearance variants. The Colombo and Kandy urban networks, production geodata and streaming, local traffic and transport, interiors, extended environmental simulation, complete missions and performance measurements remain pending.

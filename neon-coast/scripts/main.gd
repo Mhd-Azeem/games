@@ -1,4 +1,5 @@
 extends Node3D
+const Courier = preload("res://scripts/courier.gd")
 const SriLankaRoute = preload("res://scripts/sri_lanka_route.gd")
 const Catalog = preload("res://scripts/catalog.gd")
 const Career = preload("res://scripts/career.gd")
@@ -10,6 +11,9 @@ const EngineAudio = preload("res://scripts/engine_audio.gd")
 var career = Career.new()
 var city: Node3D
 var sri_lanka: Node3D
+var courier: CharacterBody3D
+var vehicle_action_pending := false
+const TRUCK_DOOR_OFFSET := 1.75
 var meridian_position: Vector3
 var meridian_forward: Vector3
 var player: CharacterBody3D
@@ -56,14 +60,14 @@ func _ready() -> void:
     hud.show_home(career); get_tree().paused=true
 
 func configure_input() -> void:
-    var keys: Dictionary={"accelerate":[KEY_W,KEY_UP],"brake":[KEY_S,KEY_DOWN],"left":[KEY_A,KEY_LEFT],"right":[KEY_D,KEY_RIGHT],"handbrake":[KEY_SPACE],"boost":[KEY_SHIFT],"camera":[KEY_C],"reset":[KEY_R],"pause":[KEY_ESCAPE],"career":[KEY_E]}
+    var keys: Dictionary={"accelerate":[KEY_W,KEY_UP],"brake":[KEY_S,KEY_DOWN],"left":[KEY_A,KEY_LEFT],"right":[KEY_D,KEY_RIGHT],"handbrake":[KEY_SPACE],"boost":[KEY_SHIFT],"camera":[KEY_C],"reset":[KEY_R],"pause":[KEY_ESCAPE],"career":[KEY_E],"interact":[KEY_F],"crouch":[KEY_CTRL],"walk":[KEY_ALT]}
     for action in keys:
         if not InputMap.has_action(action): InputMap.add_action(action)
         for key in keys[action]:
             var event:=InputEventKey.new(); event.physical_keycode=key; InputMap.action_add_event(action,event)
     for entry in [["left",JOY_AXIS_LEFT_X,-1.0],["right",JOY_AXIS_LEFT_X,1.0],["accelerate",JOY_AXIS_TRIGGER_RIGHT,1.0],["brake",JOY_AXIS_TRIGGER_LEFT,1.0]]:
         var motion:=InputEventJoypadMotion.new(); motion.axis=entry[1]; motion.axis_value=entry[2]; InputMap.action_add_event(entry[0],motion)
-    for entry in [["handbrake",JOY_BUTTON_A],["boost",JOY_BUTTON_B],["camera",JOY_BUTTON_Y],["reset",JOY_BUTTON_X],["pause",JOY_BUTTON_START]]:
+    for entry in [["handbrake",JOY_BUTTON_A],["boost",JOY_BUTTON_B],["camera",JOY_BUTTON_Y],["reset",JOY_BUTTON_X],["pause",JOY_BUTTON_START],["interact",JOY_BUTTON_LEFT_SHOULDER],["crouch",JOY_BUTTON_RIGHT_SHOULDER]]:
         var button:=InputEventJoypadButton.new(); button.button_index=entry[1]; InputMap.action_add_event(entry[0],button)
 
 func make_environment() -> void:
@@ -92,6 +96,7 @@ func _unhandled_input(event: InputEvent) -> void:
         on_action("pause",-1)
     elif event.is_action_pressed("camera"): camera_mode=(camera_mode+1)%3
     elif event.is_action_pressed("reset"): recover_player()
+    elif event.is_action_pressed("interact"): vehicle_action_pending = true
     elif event.is_action_pressed("career") and not is_instance_valid(sri_lanka):
         get_tree().paused=true; hud.show_career(career)
 
@@ -132,6 +137,7 @@ func on_action(action: String, index: int) -> void:
             hud.mobile=not hud.mobile; hud.show_home(career,active_event>=0,is_instance_valid(sri_lanka))
         "camera": camera_mode=(camera_mode+1)%3
         "reset": recover_player()
+        "interact": vehicle_action_pending = true
         "quit": get_tree().quit()
 
 func enter_sri_lanka() -> void:
@@ -148,6 +154,7 @@ func enter_sri_lanka() -> void:
     for car in traffic:
         car.set_physics_process(false)
     hud.map.corridor = sri_lanka.corridor
+    hud.vehicle_button.show()
     hud.hide_menu()
     get_tree().paused = false
     update_delivery()
@@ -155,6 +162,11 @@ func enter_sri_lanka() -> void:
 func leave_sri_lanka() -> void:
     if not is_instance_valid(sri_lanka):
         return
+    if is_instance_valid(courier):
+        get_in_truck()
+    vehicle_action_pending = false
+    hud.vehicle_button.hide()
+    hud.speed_label.get_parent().show()
     player.road_query = Callable()
     player.configure(career.selected, career.level(career.selected))
     player.respawn(meridian_position - Vector3.UP * 0.25, meridian_forward)
@@ -167,6 +179,59 @@ func leave_sri_lanka() -> void:
     marker.hide()
     hud.show_home(career)
     get_tree().paused = true
+
+func change_vehicle_mode() -> void:
+    if not is_instance_valid(sri_lanka):
+        return
+    if is_instance_valid(courier):
+        if courier_can_reach_door():
+            get_in_truck()
+        return
+    if absf(player.speed) > 0.8 or not player.is_on_floor():
+        return
+    for side in [1.0, -1.0]:
+        var door := truck_door(side)
+        var ground := PhysicsRayQueryParameters3D.create(door + Vector3.UP * 0.6, door - Vector3.UP * 1.4, 1)
+        var hit := get_world_3d().direct_space_state.intersect_ray(ground)
+        if hit.is_empty() or hit.normal.y < 0.65 or hit.position.y > player.position.y + 0.4:
+            continue
+        var clearance := CapsuleShape3D.new()
+        clearance.radius = Courier.RADIUS
+        clearance.height = Courier.STANDING_HEIGHT - 0.05
+        var query := PhysicsShapeQueryParameters3D.new()
+        query.shape = clearance
+        query.transform.origin = hit.position + Vector3.UP * (Courier.STANDING_HEIGHT / 2.0 + 0.06)
+        query.collision_mask = 3
+        if not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+            continue
+        courier = Courier.new()
+        courier.position = hit.position + Vector3.UP * 0.05
+        courier.rotation.y = player.rotation.y
+        courier.view_heading = player.rotation.y
+        add_child(courier)
+        player.enabled = false
+        hud.map.player = courier
+        hud.touch.set_on_foot(true)
+        hud.vehicle_button.text = "ENTER TRUCK"
+        engine_audio.stream_paused = true
+        break
+
+func truck_door(side: float = 1.0) -> Vector3:
+    return player.to_global(Vector3(side * TRUCK_DOOR_OFFSET, 0, -1.75))
+
+func courier_can_reach_door() -> bool:
+    return minf(courier.position.distance_to(truck_door()), courier.position.distance_to(truck_door(-1.0))) < 2.2
+
+func get_in_truck() -> void:
+    courier.hide()
+    courier.process_mode = Node.PROCESS_MODE_DISABLED
+    courier.queue_free()
+    courier = null
+    player.enabled = true
+    hud.map.player = player
+    hud.touch.set_on_foot(false)
+    hud.vehicle_button.text = "EXIT TRUCK"
+    engine_audio.stream_paused = false
 
 func update_delivery() -> void:
     if sri_lanka.check_delivery(player.position):
@@ -251,6 +316,8 @@ func finish_race(timed_out: bool) -> void:
 func recover_player() -> void:
     if recovering>0: return
     if is_instance_valid(sri_lanka):
+        if is_instance_valid(courier):
+            get_in_truck()
         var pose: Array = sri_lanka.recovery_pose(player.position)
         player.respawn(pose[0], pose[1])
     elif active_event>=0:
@@ -268,11 +335,17 @@ func recover_player() -> void:
 func _physics_process(delta: float) -> void:
     if not is_instance_valid(hud): return
     recovering=maxf(0,recovering-delta)
+    if vehicle_action_pending:
+        vehicle_action_pending = false
+        change_vehicle_mode()
     player.accelerate_input=Input.get_action_strength("accelerate")
     player.brake_input=Input.get_action_strength("brake")
     player.steering=Input.get_axis("left","right"); player.handbrake=Input.is_action_pressed("handbrake"); player.boost=Input.is_action_pressed("boost")
     if is_instance_valid(sri_lanka):
-        update_delivery()
+        if not is_instance_valid(courier):
+            update_delivery()
+        elif courier.position.y < -5.0:
+            recover_player()
     else:
         for driver in traffic_ai:
             driver.step(delta)
@@ -300,7 +373,14 @@ func update_hud() -> void:
             hud.race_label.text = "DELIVERY COMPLETE  /  +LKR %s" % SriLankaRoute.DELIVERY_REWARD
         else:
             hud.race_label.text = "COURIER RUN  /  Next stop: %s" % SriLankaRoute.STOPS[sri_lanka.stop_index][0]
-        hud.hint.text = "Colombo to Kandy  •  Follow the marked stops in order"
+        if is_instance_valid(courier):
+            hud.stats.text = "%s\nLKR %s" % [sri_lanka.closest_stop(courier.position), career.credits]
+            hud.hint.text = "Walk to a cab door to enter" if hud.mobile else "F: enter truck    WASD: move    Alt: walk    Shift: sprint    Space: jump    Ctrl: crouch"
+            hud.vehicle_button.disabled = not courier_can_reach_door()
+        else:
+            hud.hint.text = "Stop to exit the truck" if hud.mobile else "Follow the marked stops   •   F: exit truck when stopped"
+            hud.vehicle_button.disabled = absf(player.speed) > 0.8
+        hud.speed_label.get_parent().visible = not is_instance_valid(courier)
     elif active_event>=0:
         var lap: int=mini(Catalog.EVENTS[active_event].laps,passed/route.size()+1)
         hud.race_label.text="POSITION %s / 4    LAP %s / %s\n%02d:%05.2f  •  CHECKPOINT %s / %s" % [place(),lap,Catalog.EVENTS[active_event].laps,int(race_time/60),fmod(race_time,60),passed+1,route.size()*Catalog.EVENTS[active_event].laps]
@@ -312,6 +392,18 @@ func update_hud() -> void:
 
 func _process(delta: float) -> void:
     if not is_instance_valid(player) or not is_instance_valid(camera): return
+    if is_instance_valid(courier):
+        var behind := Vector3.BACK.rotated(Vector3.UP, courier.view_heading)
+        var focus: Vector3 = courier.position + Vector3.UP * 1.45
+        var destination := focus + behind * 4.6 + Vector3.UP * 1.5
+        var obstacle := PhysicsRayQueryParameters3D.create(focus, destination, 3, [courier.get_rid()])
+        var hit := get_world_3d().direct_space_state.intersect_ray(obstacle)
+        if not hit.is_empty():
+            destination = hit.position + hit.normal * 0.24
+        camera.position = camera.position.lerp(destination, 1.0 - exp(-delta * 10.0))
+        camera.look_at(focus)
+        camera.fov = lerpf(camera.fov, 65.0, delta * 4.0)
+        return
     var forward: Vector3=-player.global_transform.basis.z
     var look: Vector3=player.position+Vector3.UP*1.3+forward*6
     var target: Vector3=player.position-forward*(9+absf(player.speed)*0.045)+Vector3.UP*4

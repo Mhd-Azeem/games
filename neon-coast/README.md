@@ -132,8 +132,15 @@ Code and original generated art: MIT; see `LICENSE`. Godot's license notice is i
 
 ## Sri Lanka Edition prototype
 
-From the home menu, choose **Sri Lanka / Colombo to Kandy prototype**. Drive the
+From the home menu, choose **Sri Lanka / Colombo to Kandy**. Drive the
 courier truck through the marked stops in order. The delivery awards 1,200
 credits, displayed as LKR in the prototype. Driving is open after delivery.
 The pause menu returns you to your Meridian car and position. For implementation
 coverage and limitations, see [the status file](docs/IMPLEMENTATION_STATUS.md).
+
+The courier can leave the parked truck and explore the route on foot. Press **F**
+to exit when stationary, or to enter when beside either cab door. Use **WASD** to
+move, **Alt** to walk, **Shift** to sprint, **Space** to jump and **Ctrl** to crouch.
+On a controller, the left stick moves, left shoulder interacts, right shoulder
+crouches, B sprints and A jumps. On touch, use **Exit Truck** or **Enter Truck**
+and the on-screen movement controls.

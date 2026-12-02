@@ -114,6 +114,51 @@ func run() -> void:
     await frames(90)
     Input.action_release("accelerate")
     check(main.player.position.z < SriLankaRoute.STOPS[0][1].z - 2, "truck accelerates on corridor")
+    main.on_action("interact", -1)
+    await frames(2)
+    check(main.courier == null, "moving truck cannot be exited")
+    main.player.respawn(SriLankaRoute.STOPS[0][1], Vector3.FORWARD)
+    await frames(15)
+    main.on_action("interact", -1)
+    await frames(12)
+    var courier = main.courier
+    check(courier != null and courier.is_on_floor() and not main.player.enabled, "exit parks truck and spawns grounded courier")
+    if courier != null:
+        check(courier.animations.is_playing() and courier.current_clip == &"idle"
+            and main.hud.map.player == courier and main.hud.touch.on_foot, "rigged idle, camera HUD and touch mode switch to courier")
+        var start: Vector3 = courier.position
+        Input.action_press("walk")
+        Input.action_press("accelerate")
+        await frames(40)
+        check(courier.position.distance_to(start) > 0.8 and courier.current_clip == &"walk", "courier walks using the baked walking clip")
+        Input.action_release("walk")
+        Input.action_press("boost")
+        await frames(30)
+        check(courier.velocity.length() > 5.0 and courier.current_clip == &"run", "courier sprints using the running clip")
+        Input.action_release("boost")
+        Input.action_release("accelerate")
+        await frames(12)
+        main.on_action("interact", -1)
+        await frames(2)
+        check(main.courier == courier, "courier cannot enter the truck at a distance")
+        var ground_y: float = courier.position.y
+        Input.action_press("handbrake")
+        await frames(12)
+        Input.action_release("handbrake")
+        check(courier.position.y > ground_y + 0.25, "courier jumps and rises above ground")
+        await frames(42)
+        Input.action_press("crouch")
+        await frames(18)
+        check(courier.crouching and courier.capsule.height < 1.45 and courier.crouch_pose.amount > 0.9, "crouch uses a shorter collider and blends the rig pose")
+        Input.action_release("crouch")
+        await frames(5)
+        check(not courier.crouching and courier.is_on_floor(), "courier stands again and keeps floor contact")
+        var truck_position: Vector3 = main.player.position
+        courier.position = main.truck_door()
+        main.on_action("interact", -1)
+        await frames(3)
+        check(main.courier == null and main.player.enabled and main.player.position.distance_to(truck_position) < 0.1
+            and main.hud.map.player == main.player and not main.hud.touch.on_foot, "truck re-entry restores parked position, HUD and controls")
     for i in range(1, SriLankaRoute.STOPS.size()):
         main.player.position = SriLankaRoute.STOPS[i][1]
         main.update_delivery()

@@ -16,5 +16,15 @@ All game-specific geometry, vehicle designs, map layout, UI, SVG icon, and gener
 ## Sri Lanka prototype additions
 
 The prototype adds original procedural terrain, scenery and a courier truck under the
-project's MIT license. It bundles no new third-party art, music, fonts or geodata.
+project's MIT license. The original route bundles no third-party music, fonts or geodata.
 See [the asset manifest](docs/ASSET_MANIFEST.csv).
+
+## Courier character
+
+**Casual Character** by Quaternius, distributed under
+[CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/).
+The [source listing](https://poly.pizza/m/kZ3DmIoGip) identifies the creator
+and license. The embedded asset keeps the skinned model and the idle, walk and
+run animation clips. Unused clips and buffers were removed using
+`tools/prepare_courier_model.py`. The source GLB SHA-256 is
+`fea7e71271203e7073f1a073fa1208de7402df276f87f80e149bf7589b5d46b4`.
